@@ -86,6 +86,7 @@ input:focus,textarea:focus{background:var(--focus)}
 .notes{width:100%;border:1px solid var(--line);min-height:150px;resize:vertical;line-height:1.9;display:block;
   background:repeating-linear-gradient(transparent,transparent calc(1.9em - 1px),#aaa calc(1.9em - 1px),#aaa 1.9em)}
 .km{font-size:12px;color:#555;padding:0 10px 6px}
+.aac-key{font-weight:400;font-size:12px;color:#666;margin-left:6px;white-space:nowrap}
 .picks{display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 8px}
 .picks:empty{display:none}
 .pick{display:inline-flex;align-items:stretch;border:1px solid #b8c4d6;border-radius:999px;background:#eef3fa;overflow:hidden}
@@ -153,7 +154,7 @@ input[type=file]{display:none}
 
     <table class="rt">
       <colgroup><col style="width:32%"><col style="width:20%"><col style="width:48%"></colgroup>
-      <thead><tr><th>Location</th><th>Time</th><th>Comments</th></tr></thead>
+      <thead><tr><th>Location</th><th>Time</th><th>Comments <span class="aac-key">AAC = All Appears Correct</span></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
 
@@ -167,7 +168,7 @@ input[type=file]{display:none}
     </div>
   </section>
 
-  <p class="hint">Tap an empty Time box to record the time now. Tap Now to re-stamp, or tap a filled time to change it. Entries save on this device as you go. Submit makes the PDF and opens the share sheet, so choose Mail to send it. Save JSON keeps a data copy of the run, photos included. Take photo opens the camera, Choose from library picks existing photos, and photos print at the end of the PDF with their descriptions.</p>
+  <p class="hint">Tap an empty Time box to record the time now; the comment fills with AAC (All Appears Correct), which you can add to or delete. Tap Now to re-stamp, or tap a filled time to change it. Entries save on this device as you go. Submit makes the PDF and opens the share sheet, so choose Mail to send it. Save JSON keeps a data copy of the run, photos included. Take photo opens the camera, Choose from library picks existing photos, and photos print at the end of the PDF with their descriptions.</p>
 </div>
 
 <script>
@@ -262,7 +263,12 @@ function render(){
     const tr = document.createElement("tr");
     const loc = document.createElement("td"); loc.className = "loc"; loc.textContent = c.location;
     const tm = document.createElement("td");
-    tm.append(timeCell(() => c, (v, s) => { c.time = v; c.stampedAt = s; persist(); }, c.location + " time"));
+    tm.append(timeCell(() => c, (v, s) => {
+      c.time = v; c.stampedAt = s;
+      // stamping a location fills AAC (All Appears Correct) if no comment yet
+      if(v && !c.comment.trim()){ c.comment = "AAC"; ta.value = "AAC"; grow(ta); }
+      persist();
+    }, c.location + " time"));
     const cm = document.createElement("td"); cm.className = "cm";
     const ta = document.createElement("textarea"); ta.rows = 1; ta.id = `c-${route}-${i}`; ta.value = c.comment;
     ta.setAttribute("aria-label", c.location + " comments");
@@ -535,6 +541,10 @@ function buildPDF(){
     doc.setFont("helvetica","normal"); if(lines.length) doc.text(lines, M+cL+cT+2, y+5.3, { lineHeightFactor: 1.2 });
     y += h;
   });
+  if(sheet.checks.some(c => /\bAAC\b/i.test(c.comment))){
+    doc.setFont("helvetica","italic"); doc.setFontSize(8.5); doc.setTextColor(90);
+    doc.text("AAC = All Appears Correct", M, y + 4); doc.setTextColor(0); y += 4;
+  }
 
   y += 7;
   doc.setFontSize(10);
